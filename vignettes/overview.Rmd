@@ -1,0 +1,64 @@
+---
+title: "overview"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{overview}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+# Summary:
+
+The project will analyze the spatial relationship between North American fireflies and environmental factors like artificial light, mainly focusing on the genus Photinus. The goal is to investigate how the effects of urbanization and light pollution may impact firefly distribution and populations.
+
+Objectives:
+
+-   Identify and map occurrences of firefly species using public data
+
+-   Map light pollution using data such as World Atlas of Artificial Night Sky Brightness or VIIRS Nighttime Lights
+
+-   Develop species distribution model to predict weight of light pollution effects and habitat suitability
+
+# Approach and Method:
+
+### Data:
+
+There are a few datasets that I can utilize. For occurrence data:
+
+-   [Firefly Watch Project](https://www.massaudubon.org/programs-events/community-science/firefly-watch/view-explore-data): contains expert observation data from 2003 - 2023, as well as maps and visualizations
+
+-   [Firefly Atlas](https://www.fireflyatlas.org/firefly-species/firefly-species-checklist): contains species checklist of firefly species and other information such as map data and general information
+
+-   [iNaturalist](https://www.inaturalist.org/observations?subview=map&taxon_id=47730) ([api](https://api.inaturalist.org/v1/docs/)): contains a large number of public citizen data, as well as photographs and locations of specific observations
+
+-   [GBIF](https://www.gbif.org/occurrence/search?q=photinus): filtered and curated occurrence data from various sources
+
+For environmental data:
+
+-   VIIRS ([NASA Black Marble](https://blackmarble.gsfc.nasa.gov/)/[EOG](https://eogdata.mines.edu/products/vnl/)/etc.): Visible Infrared Imaging Radiometer Suite, provides detailed measurements of infrared light and nighttime data
+
+-   World Atlas of Artificial Night Sky Brightness
+
+Visualizations that are planned to be included are a spatial plot of firefly sightings in North America, using light pollution maps as a raster. Histograms and plots comparing the light intensity to firefly occurrence data
+
+### Code:
+
+-   Data processing and cleaning
+
+    -   rgbif, sf, terra
+
+-   Modeling and mapping
+
+    -   ggplot2, predicts
+
+**Timelines:**
+
+-   Week 1: data acquisition, processing, and comparisons. Initial visualizations
+
+-   Week 2: visualizations and modeling
+
+-   Week 3: modeling, analyses, and finishing up
+
+### Anticipated outcomes:
+
+The anticipated outcomes are to be able to create clean representations of Photinus sightings and Light Pollution across North America, to be able to create statistical analyses of whether light pollution is a significant variable in Photinus populations.
