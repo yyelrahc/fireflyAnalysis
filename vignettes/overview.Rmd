@@ -9,7 +9,7 @@ vignette: >
 
 # Summary:
 
-The project will analyze the spatial relationship between North American fireflies and environmental factors like artificial light, mainly focusing on the genus Photinus. The goal is to investigate how the effects of urbanization and light pollution may impact firefly distribution and populations.
+The project will analyze the spatial relationship between North American fireflies and environmental factors like artificial light~~, mainly focusing on the genus Photinus~~. The goal is to investigate how the effects of urbanization and light pollution may impact firefly distribution and populations.
 
 Objectives:
 
@@ -39,7 +39,9 @@ For environmental data:
 
 -   World Atlas of Artificial Night Sky Brightness
 
-Visualizations that are planned to be included are a spatial plot of firefly sightings in North America, using light pollution maps as a raster. Histograms and plots comparing the light intensity to firefly occurrence data
+Visualizations that are planned to be included are a spatial plot of firefly sightings in North America, using light pollution maps as a raster. Histograms and plots comparing the light intensity to firefly occurrence data.
+
+Spatial distribution model
 
 ### Code:
 
@@ -49,7 +51,7 @@ Visualizations that are planned to be included are a spatial plot of firefly sig
 
 -   Modeling and mapping
 
-    -   ggplot2, predicts
+    -   ggplot2
 
 **Timelines:**
 
@@ -61,4 +63,4 @@ Visualizations that are planned to be included are a spatial plot of firefly sig
 
 ### Anticipated outcomes:
 
-The anticipated outcomes are to be able to create clean representations of Photinus sightings and Light Pollution across North America, to be able to create statistical analyses of whether light pollution is a significant variable in Photinus populations.
+The anticipated outcomes are to be able to create clean representations of firefly sightings and light pollution across North America, to be able to create statistical analyses of whether light pollution is a significant variable in firefly populations.
