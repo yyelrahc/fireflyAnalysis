@@ -7,60 +7,145 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+```{r setup, include=FALSE}
+library(terra)
+library(geodata)
+library(sf)
+library(dplyr)
+library(readxl)
+library(lubridate)
+library(ggplot2)
+library(knitr)
+```
+
 # Summary:
 
-The project will analyze the spatial relationship between North American fireflies and environmental factors like artificial light~~, mainly focusing on the genus Photinus~~. The goal is to investigate how the effects of urbanization and light pollution may impact firefly distribution and populations.
-
-Objectives:
-
--   Identify and map occurrences of firefly species using public data
-
--   Map light pollution using data such as World Atlas of Artificial Night Sky Brightness or VIIRS Nighttime Lights
-
--   Develop species distribution model to predict weight of light pollution effects and habitat suitability
+Some bioluminescent insects, such as fireflies, rely on precise light signals for reproduction. Humans have caused a significant increase in artificial lights at night, through urbanization. This project aims to analyze the spatial relationship between United States fireflies and environmental factors such artificial light. The goal is to investigate how the effects of urbanization and light pollution may impact firefly distribution and populations. Objectives: - Identify and map occurrences of firefly species using public data - Map light pollution using VIIRS Nighttime Lights data - Develop species distribution model to predict weight of light pollution effects and habitat suitability
 
 # Approach and Method:
 
-### Data:
+Firefly occurrence data was sourced from Mass Audubon's Firefly Watch project, filtered for the years 2018 to 2023. Environmental light data for years 2018 and 2023 was obtained from the VIIRS (Visible and Infrared Imaging Suite) composites, collected and offered through the Earth Observation Group.
 
-There are a few datasets that I can utilize. For occurrence data:
+Data processing and cleaning included the cropping of the VIIRS rasters to the Contiguous United States, and removing outlier data from the firefly occurrence dataset by filtering out samples with anomalous dates or locations. Notably, the VIIRS data for 2018 and 2023 used slightly different methods to collect and process environmental light data. Specifically, the 2018 VIIRS defaulted missing or inaccessible data to zero, which had been addressed and fixed in the 2023 VIIRS data. As a result, any zero value samples in the 2008 data was set to NA to bring it in accordance with the new model.
 
--   [Firefly Watch Project](https://www.massaudubon.org/programs-events/community-science/firefly-watch/view-explore-data): contains expert observation data from 2003 - 2023, as well as maps and visualizations
+```{r code, eval = FALSE}
+library(terra)
+library(geodata)
+library(sf)
+library(dplyr)
+library(readxl)
+library(lubridate)
+library(ggplot2)
 
--   [Firefly Atlas](https://www.fireflyatlas.org/firefly-species/firefly-species-checklist): contains species checklist of firefly species and other information such as map data and general information
+us_box <- ext(-125, -66, 24, 50)
+us_boundary <- gadm(country = "USA", level = 0, path = "data/") # detailed us coords
 
--   [iNaturalist](https://www.inaturalist.org/observations?subview=map&taxon_id=47730) ([api](https://api.inaturalist.org/v1/docs/)): contains a large number of public citizen data, as well as photographs and locations of specific observations
 
--   [GBIF](https://www.gbif.org/occurrence/search?q=photinus): filtered and curated occurrence data from various sources
+# 2018 viirs
+viirs_2018 <- rast("VNL_v21_npp_2018_global_vcmslcfg_c202205302300.average_masked.dat.tif")
 
-For environmental data:
+viirs_2018_box <- crop(viirs_2018, us_box)
+viirs_2018_USA <- mask(viirs_2018_box, us_boundary)
 
--   VIIRS ([NASA Black Marble](https://blackmarble.gsfc.nasa.gov/)/[EOG](https://eogdata.mines.edu/products/vnl/)/etc.): Visible Infrared Imaging Radiometer Suite, provides detailed measurements of infrared light and nighttime data
+viirs_2018_USA[viirs_2018_USA == 0] <- NA # to account for ver diff
 
--   World Atlas of Artificial Night Sky Brightness
 
-Visualizations that are planned to be included are a spatial plot of firefly sightings in North America, using light pollution maps as a raster. Histograms and plots comparing the light intensity to firefly occurrence data.
+# 2023 viirs
+viirs_2023 <- rast("VNL_npp_2023_global_vcmslcfg_v2_c202402081600.average_masked.dat.tif")
 
-Spatial distribution model
+viirs_2023_box <- crop(viirs_2023, us_box)
+viirs_2023_USA <- mask(viirs_2023_box, us_boundary)
 
-### Code:
+# check_v21 <- global(viirs_2018_USA, fun = "isNA")
+# check_v22 <- global(viirs_2023_USA, fun = "isNA")
+# print(check_v21)
+# print(check_v22)
 
--   Data processing and cleaning
 
-    -   rgbif, sf, terra
+# firefly data
+firefly_data <- read_xlsx("firefly-observations-2023-09-28.xlsx")
 
--   Modeling and mapping
+# get 2018-2023, inside us coords
+firefly_cleaned <- firefly_data %>%
+  mutate(obs_date = as.Date(`Date of Observation`)) %>%
+  mutate(year = year(obs_date)) %>%
+  filter(year >= 2018 & year <= 2023) %>%
+  st_as_sf(coords = c("longitude", "latitude"), crs = 4326) %>%
+  filter(st_coordinates(.)[,1] > -125 & st_coordinates(.)[,1] < -66,
+         st_coordinates(.)[,2] > 24 & st_coordinates(.)[,2] < 50)
 
-    -   ggplot2
+firefly_cleaned <- st_transform(firefly_cleaned, crs(viirs_2023_USA))
 
-**Timelines:**
+light_values_2023 <- terra::extract(viirs_2023_USA, firefly_cleaned)
 
--   Week 1: data acquisition, processing, and comparisons. Initial visualizations
+firefly_analysis <- firefly_cleaned %>%
+  mutate(light_intensity = light_values_2023[,2])
 
--   Week 2: visualizations and modeling
+ggplot(firefly_analysis, aes(x = light_intensity)) +
+  geom_histogram(fill = "gold", color = "black") +
+  theme_minimal() +
+  labs(title = "Firefly Occurrence vs. Light Intensity",
+       x = "Radiance (Light Intensity)",
+       y = "Number of Observations")
 
--   Week 3: modeling, analyses, and finishing up
 
-### Anticipated outcomes:
+light_values_2018 <- terra::extract(viirs_2018_USA, firefly_cleaned)
 
-The anticipated outcomes are to be able to create clean representations of firefly sightings and light pollution across North America, to be able to create statistical analyses of whether light pollution is a significant variable in firefly populations.
+firefly_analysis <- firefly_analysis %>%
+  mutate(
+    light_2018 = light_values_2018[,2],
+    light_2023 = light_intensity,
+    light_delta = light_2023 - light_2018
+  )
+
+
+
+ggplot(firefly_analysis, aes(x = light_2018, y = light_2023)) +
+  geom_point(alpha = 0.5, color = "black") +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "gold") +
+  theme_minimal() +
+  labs(title = "Habitat Light Shift: 2018 vs 2023",
+       subtitle = "Points above dashed line indicate brightening habitats",
+       x = "Radiance in 2018", y = "Radiance in 2023")
+
+
+
+light_delta_USA <- (viirs_2023_USA - viirs_2018_USA) %>% crop(us_box) %>% clamp(lower=-3, upper=3)
+
+plot(light_delta_USA,
+     ext = ext(us_boundary),
+     xlim = c(-125, -66),
+     ylim = c(24, 50),
+     main = "Light Encroachment (2018-2023)",
+     col = hcl.colors(50, "YlOrRd", rev = TRUE))
+plot(us_boundary, add = TRUE, border = "#000050", lwd = 1.2)
+
+plot(st_geometry(firefly_cleaned), add = TRUE, bg = "gold", col = "black", pch = 21, cex = 0.5, lwd = 0.5, alpha = 0.4)
+
+```
+
+# Results
+
+After setting up all our data, we began by performing a simple analysis on the firefly's preference of light levels. This histograph reveals that the vast majority of firefly occurrences occur in very low light environments.
+
+```{r, echo=FALSE, out.width="80%", fig.align="center"}
+knitr::include_graphics("figure1.png")
+```
+
+The scatter plot compares habitats' light levels in both 2018 and 2023 to determine if light levels had changed noticeably over time. Most of the points cluster around the 1:1 line, indicating that there has not been noticeably significant changes in light levels over the 5 years.
+
+```{r, echo=FALSE, out.width="80%", fig.align="center"}
+# This tells R to look for the file in your folder and show it here
+knitr::include_graphics("figure2.png")
+```
+
+Lastly, the visualization shows the growth of light encroachment across the United States, with firefly occurrences overlaid on top in yellow. Firefly populations around areas marked in purple may be at risk of population decline.
+
+```{r, echo=FALSE, out.width="80%", fig.align="center"}
+# This tells R to look for the file in your folder and show it here
+knitr::include_graphics("figure3.png")
+```
+
+# Discussion
+
+Our analysis appears to support a positive correlation between firefly populations and low radiance areas with dark skies. Almost all observations were found in radiance lower than 50, with even heavier clustering next to near zero radiance. While the radiance of firefly habitats may not have noticeably rose over the 5 year analysis, they also have not dropped; even if radiance has stayed stable in these areas, the light levels in these areas may still not be optimal, and firefly populations may still drop if sustained in these conditions.

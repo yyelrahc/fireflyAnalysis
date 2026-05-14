@@ -18,3 +18,12 @@ Suggests:
     knitr,
     rmarkdown
 VignetteBuilder: knitr
+RoxygenNote: 7.3.3
+Imports: 
+    dplyr,
+    geodata,
+    ggplot2,
+    lubridate,
+    readxl,
+    sf,
+    terra
